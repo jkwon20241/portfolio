@@ -338,6 +338,8 @@ p, h1, h2, .tag, .label { hyphens: manual; overflow-wrap: break-word; }
 
 /* full-width gallery image */
 .gallery.two-up > .shot.wide { grid-column: 1 / -1; }
+/* a wide image before flips the pairing, so the last odd image stays in its pair */
+.gallery.two-up > .shot.wide ~ .shot:last-child:nth-child(odd):not(.wide) { grid-column: auto; }
 
 /* images of different shapes in one row, sized so they share the same height */
 .fit-row { display: flex; align-items: flex-start; gap: 32px; width: 100%; }

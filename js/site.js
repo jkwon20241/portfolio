@@ -303,3 +303,49 @@
     document.addEventListener("visibilitychange", play);
   });
 })();
+
+// Smooth scroll, in the manner of a Framer site: wheel and trackpad input sets a target,
+// and the page eases toward it each frame. Touch screens, the keyboard and the scrollbar
+// keep the browser's own scrolling; reduced-motion settings turn the easing off.
+(function () {
+  if (!window.requestAnimationFrame) return;
+  if (window.matchMedia && (matchMedia("(prefers-reduced-motion: reduce)").matches || !matchMedia("(hover: hover) and (pointer: fine)").matches)) return;
+  var EASE = 6.3;            // per second; matches a lerp of 0.1 at 60 frames a second
+  var target = window.scrollY, current = target, running = false, last = 0;
+  function max() { return Math.max(0, document.documentElement.scrollHeight - window.innerHeight); }
+  // anything between the pointer and the page that scrolls on its own keeps its native scrolling
+  function scrollsItself(el, dy) {
+    for (; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+      var s = getComputedStyle(el), oy = s.overflowY;
+      if ((oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight + 1) {
+        if ((dy > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1) || (dy < 0 && el.scrollTop > 0)) return true;
+      }
+    }
+    return false;
+  }
+  function frame(now) {
+    var dt = Math.min((now - last) / 1000, 0.05); last = now;
+    current += (target - current) * (1 - Math.exp(-EASE * dt));
+    if (Math.abs(target - current) < 0.5) { current = target; running = false; }
+    window.scrollTo(0, current);
+    if (running) requestAnimationFrame(frame);
+  }
+  function stop() { running = false; target = current = window.scrollY; }
+  window.addEventListener("wheel", function (e) {
+    if (e.ctrlKey || e.defaultPrevented) return;                 // pinch zoom
+    var dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1);
+    if (!dy || Math.abs(e.deltaX) > Math.abs(e.deltaY) || scrollsItself(e.target, dy)) return;
+    e.preventDefault();
+    if (!running) { target = current = window.scrollY; }
+    target = Math.max(0, Math.min(max(), target + dy));
+    if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+  }, { passive: false });
+  // scrolling from anywhere else (keys, scrollbar, find-in-page, a restored position) takes over
+  window.addEventListener("scroll", function () {
+    if (!running || Math.abs(window.scrollY - current) > 2) stop();
+  }, { passive: true });
+  window.addEventListener("keydown", stop);
+  window.addEventListener("mousedown", function (e) { if (e.button === 1 || e.target === document.documentElement) stop(); });
+  window.addEventListener("resize", function () { target = Math.min(target, max()); });
+  window.addEventListener("pageshow", stop);
+})();

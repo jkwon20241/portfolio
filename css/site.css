@@ -349,6 +349,8 @@ p, h1, h2, .tag, .label { hyphens: manual; overflow-wrap: break-word; }
   .fit-row > .shot { flex: none; width: 100%; }
 }
 .desc-col .credit { margin-top: -8px; }
+/* more than one link under a description: one row, wrapping on narrow screens */
+.desc-col .links { display: flex; flex-wrap: wrap; gap: 8px 28px; }
 
 /* slideshow: one slide at a time, cross-fade */
 .slideshow { width: 100%; }
